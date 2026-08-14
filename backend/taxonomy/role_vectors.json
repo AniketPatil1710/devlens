@@ -1,0 +1,87 @@
+{
+  "curationMethod": "lightweight",
+  "curatedBy": "Project author's judgment, informed by general, widely-known industry conventions about what each role typically does day-to-day — not derived from a specific dataset of job postings.",
+  "curatedDate": "2026-08-14",
+  "disclosure": "Per Rules.md §2 and §7: these vectors are curated reference data, not live market data, and must never be presented as an objective or empirically-derived ranking. Every skill/weight below is this project's own stated judgment call about relative importance to a role, disclosed as such wherever a role-match score is shown. Weights are on a 0-1 scale (1.0 = most central to the role) and are used only as the reference vector for a cosine-similarity role-match score (Phase 3) against a developer's extracted skill vector — they say nothing about a specific person's fitness for a job.",
+  "skillNamesMustMatch": "backend/taxonomy/skills.json's \"name\" field — role-matching in Phase 3 looks up a developer's extracted skills by exact name against these vectors.",
+  "roles": {
+    "Data Scientist": {
+      "rationale": "Emphasizes the classic analysis/statistics stack: Python plus the Pandas/NumPy/scikit-learn core, visualization libraries, and notebook-driven workflow. Deployment/production tooling (Docker, FastAPI) is deliberately weighted low or omitted — not because a Data Scientist can't use it, but because it isn't central to the role the way it is for ML/AI Engineer.",
+      "skills": {
+        "Python": 1.0,
+        "Pandas": 1.0,
+        "NumPy": 0.9,
+        "scikit-learn": 0.9,
+        "Jupyter": 0.8,
+        "Matplotlib": 0.7,
+        "Seaborn": 0.6,
+        "SciPy": 0.6,
+        "Statsmodels": 0.6,
+        "Plotly": 0.5,
+        "PostgreSQL": 0.5,
+        "XGBoost": 0.5,
+        "LightGBM": 0.4,
+        "MLflow": 0.3
+      }
+    },
+    "ML Engineer": {
+      "rationale": "Emphasizes taking models to production: deep learning frameworks, containerization/orchestration, experiment tracking, and cloud deployment, over the exploratory-analysis tooling a Data Scientist leans on. scikit-learn/Pandas/NumPy stay present since ML Engineers still handle data, but at lower weight than the deployment-facing skills.",
+      "skills": {
+        "Python": 1.0,
+        "PyTorch": 0.9,
+        "TensorFlow": 0.8,
+        "Docker": 0.8,
+        "MLflow": 0.7,
+        "scikit-learn": 0.7,
+        "NumPy": 0.7,
+        "Kubernetes": 0.6,
+        "FastAPI": 0.6,
+        "Pandas": 0.6,
+        "AWS (boto3)": 0.5,
+        "XGBoost": 0.4,
+        "SHAP": 0.4,
+        "Redis": 0.3,
+        "Git tooling": 0.2
+      }
+    },
+    "Applied ML Engineer": {
+      "rationale": "Distinct from ML Engineer by degree of infra/training focus, not just a midpoint: still model-literate (scikit-learn, PyTorch, Pandas), but weighted toward integrating ML into a normal product's API and data layer (FastAPI, Pydantic, SQLAlchemy, PostgreSQL, a bit of frontend) rather than training pipelines and orchestration — MLflow and Kubernetes, central to ML Engineer, are deliberately absent here since that operational surface isn't this role's focus.",
+      "skills": {
+        "Python": 1.0,
+        "FastAPI": 0.8,
+        "Pydantic": 0.6,
+        "scikit-learn": 0.6,
+        "Pandas": 0.6,
+        "PostgreSQL": 0.6,
+        "SQLAlchemy": 0.5,
+        "PyTorch": 0.5,
+        "NumPy": 0.5,
+        "Docker": 0.5,
+        "React": 0.4,
+        "Redis": 0.4,
+        "AWS (boto3)": 0.4,
+        "Requests": 0.3
+      }
+    },
+    "AI Engineer": {
+      "rationale": "Targets the current, specific meaning of the title: building applications on top of LLMs — orchestration frameworks, provider APIs, retrieval/vector-store tooling — rather than training models from scratch (PyTorch/TensorFlow are deliberately absent; that's ML Engineer's territory). Frontend skills appear at low weight since many AI Engineer roles ship a thin product surface around the model.",
+      "skills": {
+        "Python": 1.0,
+        "LangChain": 0.9,
+        "OpenAI API": 0.8,
+        "Anthropic API": 0.8,
+        "Hugging Face Transformers": 0.7,
+        "FastAPI": 0.7,
+        "ChromaDB": 0.6,
+        "FAISS": 0.6,
+        "Pydantic": 0.5,
+        "tiktoken": 0.5,
+        "Docker": 0.5,
+        "BM25 retrieval": 0.4,
+        "TypeScript": 0.3,
+        "React": 0.3,
+        "spaCy": 0.3
+      }
+    }
+  }
+}

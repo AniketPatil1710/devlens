@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* Design.md: light-mode only for MVP (dark toggle is a stretch goal).
+   Palette validated with the dataviz skill's scripts/validate_palette.js —
+   blue vs green pass every CVD/contrast check; muted gray is intentionally
+   low-chroma (a "no signal" indicator, not a competing categorical hue). */
+@theme {
+  --color-page: #f9f9f7;
+  --color-surface: #fcfcfb;
+  --color-ink: #0b0b0b;
+  --color-ink-secondary: #52514e;
+  --color-ink-muted: #898781;
+  --color-hairline: rgba(11, 11, 11, 0.1);
+  --color-gridline: #e1e0d9;
+
+  --color-accent: #2a78d6;
+  --color-accent-track: #b7d3f6;
+  --color-good: #0ca30c;
+  --color-critical: #d03b3b;
+  --color-muted-fill: #c3c2b7;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}

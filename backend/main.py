@@ -1,0 +1,86 @@
+"""FastAPI entrypoint.
+
+/analyze runs the full pipeline (Phase 1 evidence pull -> Phase 2-4 feature
+extraction/scoring/ranking -> Phase 5 explainability/narrative) and returns
+one response with evidence, inference, and explanation kept separate
+(Rules.md §1). The cache stores the full computed report, not just the raw
+pull — a repeat lookup within the freshness window skips the GitHub pull
+*and* the LLM call, not just the former (see docs/Memory.md, Phase 6 entry).
+"""
+
+import asyncio
+import re
+from datetime import datetime, timezone
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from backend.cache import RawPullCache
+from backend.config import get_settings
+from backend.github_client import GitHubClient, GitHubRateLimitError, GitHubUserNotFoundError
+from backend.pipeline.report import compute_full_report
+
+app = FastAPI(title="DevLens API", version="0.1.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+settings = get_settings()
+cache = RawPullCache(settings.cache_db_path, settings.cache_freshness_hours)
+
+# GitHub username rules: alphanumeric or hyphens, no leading/trailing/double
+# hyphens, 1-39 chars. Rejecting obviously malformed input here means a typo
+# or a copy-pasted URL fragment gets a clear 400 instead of a wasted GitHub
+# API round trip that would 404 anyway.
+_USERNAME_RE = re.compile(r"^(?=.{1,39}$)[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$")
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/analyze/{username}")
+async def analyze(username: str) -> dict:
+    if not _USERNAME_RE.match(username):
+        raise HTTPException(status_code=400, detail=f"'{username}' is not a valid GitHub username")
+
+    cached_report = cache.get(username)
+    if cached_report is not None:
+        return {"username": username, "source": "cache", **cached_report}
+
+    if not settings.github_pat:
+        raise HTTPException(status_code=500, detail="GITHUB_PAT is not configured on the server")
+
+    client = GitHubClient(
+        pat=settings.github_pat,
+        max_repos=settings.max_repos,
+        max_commits_per_repo=settings.max_commits_per_repo,
+    )
+    try:
+        raw = await client.pull_raw_data(username)
+    except GitHubUserNotFoundError:
+        raise HTTPException(status_code=404, detail=f"GitHub user '{username}' not found")
+    except GitHubRateLimitError:
+        raise HTTPException(status_code=429, detail="GitHub API rate limit exceeded, try again shortly")
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"GitHub API error: {exc}")
+    finally:
+        await client.aclose()
+
+    try:
+        report = await asyncio.to_thread(compute_full_report, raw, openai_api_key=settings.openai_api_key)
+    except Exception as exc:
+        # The pipeline is designed to degrade gracefully on missing/malformed
+        # per-repo data (Rules.md §6) — an exception escaping it is a real
+        # bug, not expected user-facing behavior, so surface it clearly
+        # rather than crash the request.
+        raise HTTPException(status_code=500, detail=f"Pipeline error while analyzing '{username}': {exc}")
+
+    report["pulledAt"] = datetime.now(timezone.utc).isoformat()
+    cache.set(username, report)
+    return {"username": username, "source": "github", **report}
