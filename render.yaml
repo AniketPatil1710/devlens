@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: devlens-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: GITHUB_PAT
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: RATE_LIMIT
+        value: 10/minute
+      - key: CACHE_FRESHNESS_HOURS
+        value: "1.0"
+      - key: MAX_REPOS
+        value: "30"
+      - key: MAX_COMMITS_PER_REPO
+        value: "300"
