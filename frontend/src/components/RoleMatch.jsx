@@ -1,3 +1,5 @@
+import Logo from './Logo'
+
 function barColor(pct, isTop) {
   if (pct === 0) return 'bg-muted-fill'
   if (isTop) return 'bg-good'
@@ -8,8 +10,11 @@ export default function RoleMatch({ roleMatches }) {
   const topPct = Math.max(...roleMatches.map((m) => m.matchPercent), 0)
 
   return (
-    <section className="border-t border-hairline py-6">
-      <h2 className="text-sm font-medium text-ink-secondary">Role match</h2>
+    <section className="rounded-md border border-hairline bg-surface p-5 shadow-sm">
+      <h2 className="flex items-center gap-1.5 text-sm font-medium text-ink-secondary">
+        <Logo className="h-4 w-4" />
+        Role match
+      </h2>
       <p className="mt-1 text-xs text-ink-muted">
         Similarity to a curated reference profile per role — not a guarantee of fit.
       </p>

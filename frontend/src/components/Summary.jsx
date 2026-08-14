@@ -8,23 +8,21 @@ function SparkleIcon() {
 
 export default function Summary({ explanation }) {
   return (
-    <section className="border-t border-hairline py-6">
-      <div className="rounded-md bg-accent/8 p-4">
-        <div className="flex items-center gap-1.5 text-sm font-medium text-accent">
-          <SparkleIcon />
-          Summary
-        </div>
-        {explanation.available ? (
-          <p className="mt-2 text-sm leading-relaxed text-ink">{explanation.text}</p>
-        ) : (
-          <p className="mt-2 text-sm text-ink-muted">Summary unavailable right now — the scores and evidence above are unaffected.</p>
-        )}
-        {explanation.available && explanation.hadUnverifiedClaims && (
-          <p className="mt-2 text-xs text-ink-muted">
-            Some statements were removed because they couldn't be verified against the underlying data.
-          </p>
-        )}
+    <section className="rounded-md border border-hairline bg-accent/8 p-5 shadow-sm">
+      <div className="flex items-center gap-1.5 text-sm font-medium text-accent">
+        <SparkleIcon />
+        Summary
       </div>
+      {explanation.available ? (
+        <p className="mt-2 text-sm leading-relaxed text-ink">{explanation.text}</p>
+      ) : (
+        <p className="mt-2 text-sm text-ink-muted">Summary unavailable right now — the scores and evidence above are unaffected.</p>
+      )}
+      {explanation.available && explanation.hadUnverifiedClaims && (
+        <p className="mt-2 text-xs text-ink-muted">
+          Some statements were removed because they couldn't be verified against the underlying data.
+        </p>
+      )}
     </section>
   )
 }

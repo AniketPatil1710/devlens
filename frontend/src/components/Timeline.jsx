@@ -1,4 +1,5 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { BarsIcon } from './icons'
 
 function CustomTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null
@@ -12,14 +13,17 @@ function CustomTooltip({ active, payload, label }) {
 
 export default function Timeline({ commitFrequencyByMonth }) {
   return (
-    <section className="border-t border-hairline py-6">
-      <h2 className="text-sm font-medium text-ink-secondary">Activity over time</h2>
+    <section className="rounded-md border border-hairline bg-surface p-5 shadow-sm">
+      <h2 className="flex items-center gap-1.5 text-sm font-medium text-ink-secondary">
+        <BarsIcon className="h-4 w-4" />
+        Activity over time
+      </h2>
       {commitFrequencyByMonth.length === 0 ? (
         <p className="mt-3 text-sm text-ink-muted">No commit history available.</p>
       ) : (
-        <div className="mt-3 h-56">
+        <div className="mt-3 h-64">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={commitFrequencyByMonth} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <BarChart data={commitFrequencyByMonth} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="24%">
               <CartesianGrid vertical={false} stroke="var(--color-gridline)" strokeDasharray="0" />
               <XAxis
                 dataKey="month"
@@ -36,7 +40,7 @@ export default function Timeline({ commitFrequencyByMonth }) {
                 allowDecimals={false}
               />
               <Tooltip content={<CustomTooltip />} cursor={{ fill: 'var(--color-page)' }} />
-              <Bar dataKey="commits" fill="var(--color-accent)" radius={[3, 3, 0, 0]} maxBarSize={24} />
+              <Bar dataKey="commits" fill="var(--color-accent)" radius={[4, 4, 0, 0]} maxBarSize={28} />
             </BarChart>
           </ResponsiveContainer>
         </div>

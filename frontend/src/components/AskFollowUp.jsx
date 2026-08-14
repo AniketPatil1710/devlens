@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { askQuestion } from '../api/client'
+import { ChatIcon } from './icons'
 
 export default function AskFollowUp({ username }) {
   const [question, setQuestion] = useState('')
@@ -26,8 +27,11 @@ export default function AskFollowUp({ username }) {
   }
 
   return (
-    <section className="border-t border-hairline py-6">
-      <h2 className="text-sm font-medium text-ink-secondary">Ask about this report</h2>
+    <section className="rounded-md border border-hairline bg-surface p-5 shadow-sm">
+      <h2 className="flex items-center gap-1.5 text-sm font-medium text-ink-secondary">
+        <ChatIcon className="h-4 w-4" />
+        Ask about this report
+      </h2>
       <p className="mt-1 text-xs text-ink-muted">
         Answers are grounded only in the scores and evidence above — not general knowledge.
       </p>

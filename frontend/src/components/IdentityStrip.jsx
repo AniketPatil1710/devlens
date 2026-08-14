@@ -16,16 +16,16 @@ export default function IdentityStrip({ profile }) {
   const showImage = profile.avatarUrl && !imageFailed
 
   return (
-    <section className="flex items-center gap-4 border-b border-hairline py-6">
+    <section className="flex items-center gap-4 rounded-md border border-hairline bg-surface p-5 shadow-sm">
       {showImage ? (
         <img
           src={profile.avatarUrl}
           alt=""
-          className="h-14 w-14 rounded-full border border-hairline bg-accent-track object-cover"
+          className="h-16 w-16 rounded-full border border-hairline bg-accent-track object-cover"
           onError={() => setImageFailed(true)}
         />
       ) : (
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-accent-track text-sm font-medium text-accent">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-track text-base font-medium text-accent">
           {initials(profile.login)}
         </div>
       )}

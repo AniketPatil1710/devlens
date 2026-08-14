@@ -1,13 +1,24 @@
+import { FolderIcon } from './icons'
+
 export default function RepoRanking({ repoRanking }) {
   const top = repoRanking.slice(0, 10)
 
   return (
-    <section className="border-t border-hairline py-6">
-      <h2 className="text-sm font-medium text-ink-secondary">Strongest repositories</h2>
-      <div className="mt-3 divide-y divide-hairline rounded-md border border-hairline bg-surface shadow-sm">
-        {top.map((repo) => (
-          <div key={repo.name} className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-page/60">
-            <div className="min-w-0">
+    <section className="rounded-md border border-hairline bg-surface p-5 shadow-sm">
+      <h2 className="flex items-center gap-1.5 text-sm font-medium text-ink-secondary">
+        <FolderIcon className="h-4 w-4" />
+        Strongest repositories
+      </h2>
+      <div className="mt-3 divide-y divide-hairline">
+        {top.map((repo, index) => (
+          <div
+            key={repo.name}
+            className="-mx-2 flex items-center gap-3 rounded-md px-2 py-3 transition-colors hover:bg-page/60"
+          >
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-page text-xs font-medium tabular-nums text-ink-muted">
+              {index + 1}
+            </span>
+            <div className="min-w-0 flex-1">
               <div className="flex items-baseline gap-2">
                 <span className="truncate text-sm font-medium">{repo.name}</span>
                 {repo.primaryLanguage && (
@@ -20,7 +31,7 @@ export default function RepoRanking({ repoRanking }) {
           </div>
         ))}
         {top.length === 0 && (
-          <div className="px-4 py-6 text-sm text-ink-muted">No repositories to rank yet.</div>
+          <div className="py-6 text-sm text-ink-muted">No repositories to rank yet.</div>
         )}
       </div>
     </section>

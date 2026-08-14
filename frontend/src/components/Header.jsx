@@ -11,13 +11,13 @@ export default function Header({ onAnalyze, loading }) {
   }
 
   return (
-    <header className="border-b border-hairline bg-surface">
-      <div className="mx-auto max-w-4xl px-6 py-5">
+    <header className="sticky top-0 z-10 border-b border-hairline bg-surface/90 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
         <div className="flex items-center gap-2 text-accent">
           <Logo className="h-6 w-6" />
           <h1 className="text-lg font-medium text-ink">DevLens</h1>
         </div>
-        <form onSubmit={handleSubmit} className="mt-3 flex gap-2">
+        <form onSubmit={handleSubmit} className="flex w-full gap-2 sm:w-auto sm:min-w-[24rem]">
           <input
             type="text"
             value={value}
@@ -28,7 +28,7 @@ export default function Header({ onAnalyze, loading }) {
           <button
             type="submit"
             disabled={loading || !value.trim()}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent"
+            className="shrink-0 rounded-md bg-accent px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent"
           >
             {loading ? 'Analyzing…' : 'Analyze'}
           </button>
