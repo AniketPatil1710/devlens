@@ -6,8 +6,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function analyzeUsername(username) {
-  const response = await fetch(`/api/analyze/${encodeURIComponent(username)}`)
+async function handleResponse(response) {
   if (!response.ok) {
     let detail
     try {
@@ -18,4 +17,18 @@ export async function analyzeUsername(username) {
     throw new ApiError(response.status, detail)
   }
   return response.json()
+}
+
+export async function analyzeUsername(username) {
+  const response = await fetch(`/api/analyze/${encodeURIComponent(username)}`)
+  return handleResponse(response)
+}
+
+export async function askQuestion(username, question) {
+  const response = await fetch(`/api/analyze/${encodeURIComponent(username)}/ask`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question }),
+  })
+  return handleResponse(response)
 }

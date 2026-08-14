@@ -18,6 +18,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.cache import RawPullCache
 from backend.config import get_settings
 from backend.github_client import GitHubClient, GitHubRateLimitError, GitHubUserNotFoundError
+from backend.llm import qa
+from backend.models.schemas import AskRequest
 from backend.pipeline.report import compute_full_report
 
 app = FastAPI(title="DevLens API", version="0.1.0")
@@ -84,3 +86,29 @@ async def analyze(username: str) -> dict:
     report["pulledAt"] = datetime.now(timezone.utc).isoformat()
     cache.set(username, report)
     return {"username": username, "source": "github", **report}
+
+
+@app.post("/analyze/{username}/ask")
+async def ask(username: str, body: AskRequest) -> dict:
+    """Scoped RAG assistant (PRD.md stretch goal): a follow-up question about
+    a single already-analyzed developer's report. Reads the cache only —
+    it never triggers a fresh GitHub pull, so a question about a developer
+    who hasn't been analyzed (or whose cache entry expired) gets a clear
+    "analyze them first" error instead of silently kicking off a slow,
+    costly pipeline run as a side effect of asking a question."""
+    if not _USERNAME_RE.match(username):
+        raise HTTPException(status_code=400, detail=f"'{username}' is not a valid GitHub username")
+
+    cached_report = cache.get(username)
+    if cached_report is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No analysis on file for '{username}' — call /analyze/{username} first",
+        )
+
+    # Ground on evidence + inference, not the LLM-generated explanation —
+    # answers should trace back to pipeline output, not to prior LLM prose.
+    report_json = {"profile": cached_report["evidence"]["profile"], "inference": cached_report["inference"]}
+
+    result = await asyncio.to_thread(qa.answer_question, report_json, body.question, settings.openai_api_key)
+    return {"username": username, "question": body.question, **result}
