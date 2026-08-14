@@ -1,4 +1,8 @@
-"""SQLite cache for raw GitHub pulls — skip re-fetching within the freshness window (Rules.md §5)."""
+"""SQLite cache for computed developer reports — skip re-fetching *and*
+re-computing (including the paid LLM call) within the freshness window
+(Rules.md §5). Despite the name suggesting otherwise, this has cached the
+full {evidence, inference, explanation} report since Phase 6, not just the
+raw GitHub pull — see docs/Memory.md's Phase 6 entry for why."""
 
 import json
 import sqlite3
@@ -8,7 +12,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 _SCHEMA = """
-CREATE TABLE IF NOT EXISTS raw_pulls (
+CREATE TABLE IF NOT EXISTS reports (
     username TEXT PRIMARY KEY,
     data TEXT NOT NULL,
     fetched_at TEXT NOT NULL
@@ -16,7 +20,7 @@ CREATE TABLE IF NOT EXISTS raw_pulls (
 """
 
 
-class RawPullCache:
+class ReportCache:
     def __init__(self, db_path: str, freshness_hours: float):
         self._db_path = db_path
         self._freshness = timedelta(hours=freshness_hours)
@@ -39,7 +43,7 @@ class RawPullCache:
         key = username.lower()
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT data, fetched_at FROM raw_pulls WHERE username = ?", (key,)
+                "SELECT data, fetched_at FROM reports WHERE username = ?", (key,)
             ).fetchone()
         if row is None:
             return None
@@ -54,7 +58,7 @@ class RawPullCache:
         with self._connect() as conn:
             conn.execute(
                 """
-                INSERT INTO raw_pulls (username, data, fetched_at)
+                INSERT INTO reports (username, data, fetched_at)
                 VALUES (?, ?, ?)
                 ON CONFLICT(username) DO UPDATE SET
                     data = excluded.data,

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { analyzeUsername } from './api/client'
 import Header from './components/Header'
+import Logo from './components/Logo'
 import Dashboard from './pages/Dashboard'
 
 export default function App() {
@@ -25,19 +26,30 @@ export default function App() {
   return (
     <div className="min-h-screen">
       <Header onAnalyze={handleAnalyze} loading={loading} />
-      <main className="py-2">
+      <main>
         {loading && (
-          <p className="mx-auto max-w-4xl px-6 py-10 text-sm text-ink-muted">
-            Pulling GitHub data and running the analysis pipeline — this can take up to a minute for a fresh lookup.
-          </p>
+          <div className="mx-auto flex max-w-4xl flex-col items-center gap-3 px-6 py-24 text-center">
+            <Logo className="h-10 w-10 animate-pulse text-accent" />
+            <p className="text-sm text-ink-secondary">
+              Pulling GitHub data and running the analysis pipeline…
+            </p>
+            <p className="text-xs text-ink-muted">A fresh lookup can take up to a minute.</p>
+          </div>
         )}
         {!loading && error && (
-          <p className="mx-auto max-w-4xl px-6 py-10 text-sm text-critical">{error}</p>
+          <div className="mx-auto max-w-4xl px-6 py-24 text-center">
+            <p className="text-sm text-critical">{error}</p>
+          </div>
         )}
         {!loading && !error && !report && (
-          <p className="mx-auto max-w-4xl px-6 py-10 text-sm text-ink-muted">
-            Enter a public GitHub username above to generate a report.
-          </p>
+          <div className="mx-auto flex max-w-4xl flex-col items-center gap-3 px-6 py-24 text-center">
+            <Logo className="h-12 w-12 text-accent" />
+            <h2 className="text-xl font-medium text-ink">Evidence-based developer analysis</h2>
+            <p className="max-w-sm text-sm text-ink-secondary">
+              Enter a public GitHub username above — every number in the report traces back to
+              something the pipeline actually pulled and computed, cited alongside it.
+            </p>
+          </div>
         )}
         {!loading && !error && report && <Dashboard report={report} />}
       </main>

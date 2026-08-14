@@ -6,16 +6,26 @@ one response with evidence, inference, and explanation kept separate
 (Rules.md §1). The cache stores the full computed report, not just the raw
 pull — a repeat lookup within the freshness window skips the GitHub pull
 *and* the LLM call, not just the former (see docs/Memory.md, Phase 6 entry).
+
+/analyze and /ask are rate-limited per IP (see docs/Memory.md): both can
+trigger a paid OpenAI call on a cache miss and draw on the shared GitHub
+PAT's rate-limit budget, so an unthrottled public deployment could be run up
+by a single caller.
 """
 
 import asyncio
 import re
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from slowapi import Limiter
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+from slowapi.util import get_remote_address
 
-from backend.cache import RawPullCache
+from backend.cache import ReportCache
 from backend.config import get_settings
 from backend.github_client import GitHubClient, GitHubRateLimitError, GitHubUserNotFoundError
 from backend.llm import qa
@@ -24,15 +34,28 @@ from backend.pipeline.report import compute_full_report
 
 app = FastAPI(title="DevLens API", version="0.1.0")
 
+settings = get_settings()
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_origins=settings.cors_origins_list,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-settings = get_settings()
-cache = RawPullCache(settings.cache_db_path, settings.cache_freshness_hours)
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_middleware(SlowAPIMiddleware)
+
+
+@app.exception_handler(RateLimitExceeded)
+async def _rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
+    # Matches the {"detail": ...} shape every other error on this API uses,
+    # instead of slowapi's default {"error": ...} shape.
+    return JSONResponse(status_code=429, content={"detail": f"Rate limit exceeded ({exc.detail}). Try again shortly."})
+
+
+cache = ReportCache(settings.cache_db_path, settings.cache_freshness_hours)
 
 # GitHub username rules: alphanumeric or hyphens, no leading/trailing/double
 # hyphens, 1-39 chars. Rejecting obviously malformed input here means a typo
@@ -47,7 +70,8 @@ def health() -> dict[str, str]:
 
 
 @app.get("/analyze/{username}")
-async def analyze(username: str) -> dict:
+@limiter.limit(lambda: get_settings().rate_limit)
+async def analyze(request: Request, username: str) -> dict:
     if not _USERNAME_RE.match(username):
         raise HTTPException(status_code=400, detail=f"'{username}' is not a valid GitHub username")
 
@@ -89,7 +113,8 @@ async def analyze(username: str) -> dict:
 
 
 @app.post("/analyze/{username}/ask")
-async def ask(username: str, body: AskRequest) -> dict:
+@limiter.limit(lambda: get_settings().rate_limit)
+async def ask(request: Request, username: str, body: AskRequest) -> dict:
     """Scoped RAG assistant (PRD.md stretch goal): a follow-up question about
     a single already-analyzed developer's report. Reads the cache only —
     it never triggers a fresh GitHub pull, so a question about a developer

@@ -11,7 +11,7 @@ const LABELS = {
 function ScoreCard({ dimension, score, note }) {
   const pct = Math.max(0, Math.min(100, score))
   return (
-    <div className="rounded-md border border-hairline bg-surface p-4">
+    <div className="rounded-md border border-hairline bg-surface p-4 shadow-sm transition-shadow hover:shadow">
       <div className="text-xs font-medium text-ink-muted">{LABELS[dimension] || dimension}</div>
       <div className="mt-1 text-2xl font-medium tabular-nums">{score.toFixed(1)}</div>
       <div className="mt-3 h-1.5 rounded-full bg-accent-track">

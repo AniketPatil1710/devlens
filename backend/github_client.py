@@ -55,15 +55,7 @@ query ProfileAndRepos($login: String!, $reposCursor: String) {
 
 _README_ALIASES = ["readmeMd", "readmeLowerMd", "readmeTitleMd", "readmeNoExt", "readmeRst", "readmeMarkdown"]
 
-_REPO_DETAIL_QUERY = """
-query RepoDetail($owner: String!, $name: String!, $commitsCursor: String) {
-  repository(owner: $owner, name: $name) {
-    readmeMd: object(expression: "HEAD:README.md") { ... on Blob { text } }
-    readmeLowerMd: object(expression: "HEAD:readme.md") { ... on Blob { text } }
-    readmeTitleMd: object(expression: "HEAD:Readme.md") { ... on Blob { text } }
-    readmeNoExt: object(expression: "HEAD:README") { ... on Blob { text } }
-    readmeRst: object(expression: "HEAD:README.rst") { ... on Blob { text } }
-    readmeMarkdown: object(expression: "HEAD:README.markdown") { ... on Blob { text } }
+_COMMIT_HISTORY_FIELDS = """
     defaultBranchRef {
       target {
         ... on Commit {
@@ -81,8 +73,33 @@ query RepoDetail($owner: String!, $name: String!, $commitsCursor: String) {
         }
       }
     }
-  }
-}
+"""
+
+# First page only: README aliases + commit history in one request. The
+# README aliases are static (unaffected by $commitsCursor), so re-sending
+# them on every pagination page would re-fetch the same blob repeatedly for
+# no benefit — only the first non-empty alias is ever kept. Subsequent pages
+# use _REPO_COMMITS_ONLY_QUERY instead, which omits them.
+_REPO_DETAIL_QUERY = f"""
+query RepoDetail($owner: String!, $name: String!, $commitsCursor: String) {{
+  repository(owner: $owner, name: $name) {{
+    readmeMd: object(expression: "HEAD:README.md") {{ ... on Blob {{ text }} }}
+    readmeLowerMd: object(expression: "HEAD:readme.md") {{ ... on Blob {{ text }} }}
+    readmeTitleMd: object(expression: "HEAD:Readme.md") {{ ... on Blob {{ text }} }}
+    readmeNoExt: object(expression: "HEAD:README") {{ ... on Blob {{ text }} }}
+    readmeRst: object(expression: "HEAD:README.rst") {{ ... on Blob {{ text }} }}
+    readmeMarkdown: object(expression: "HEAD:README.markdown") {{ ... on Blob {{ text }} }}
+{_COMMIT_HISTORY_FIELDS}
+  }}
+}}
+"""
+
+_REPO_COMMITS_ONLY_QUERY = f"""
+query RepoCommitsOnly($owner: String!, $name: String!, $commitsCursor: String) {{
+  repository(owner: $owner, name: $name) {{
+{_COMMIT_HISTORY_FIELDS}
+  }}
+}}
 """
 
 
@@ -237,7 +254,7 @@ class GitHubClient:
                 }
             repos.extend(user["repositories"]["nodes"])
             page_info = user["repositories"]["pageInfo"]
-            if not page_info["hasNextPage"] or len(repos) >= self._max_repos * 2:
+            if not page_info["hasNextPage"] or len(repos) >= self._max_repos:
                 break
             cursor = page_info["endCursor"]
         assert user_profile is not None
@@ -249,20 +266,23 @@ class GitHubClient:
                 commits: list[dict[str, Any]] = []
                 cursor: str | None = None
                 readme_text: str | None = None
+                first_page = True
                 while True:
+                    query = _REPO_DETAIL_QUERY if first_page else _REPO_COMMITS_ONLY_QUERY
                     data = await self._graphql(
-                        _REPO_DETAIL_QUERY,
+                        query,
                         {"owner": owner, "name": name, "commitsCursor": cursor},
                     )
                     repo = data.get("repository")
                     if repo is None:
                         return {"commitHistory": [], "readme": None, "error": "repository not found"}
-                    if readme_text is None:
+                    if first_page:
                         for alias in _README_ALIASES:
                             blob = repo.get(alias)
                             if blob and blob.get("text"):
                                 readme_text = blob["text"]
                                 break
+                        first_page = False
                     branch_ref = repo.get("defaultBranchRef")
                     if not branch_ref or not branch_ref.get("target"):
                         break

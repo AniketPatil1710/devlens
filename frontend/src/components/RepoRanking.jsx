@@ -4,9 +4,9 @@ export default function RepoRanking({ repoRanking }) {
   return (
     <section className="border-t border-hairline py-6">
       <h2 className="text-sm font-medium text-ink-secondary">Strongest repositories</h2>
-      <div className="mt-3 divide-y divide-hairline rounded-md border border-hairline bg-surface">
+      <div className="mt-3 divide-y divide-hairline rounded-md border border-hairline bg-surface shadow-sm">
         {top.map((repo) => (
-          <div key={repo.name} className="flex items-center justify-between gap-4 px-4 py-3">
+          <div key={repo.name} className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-page/60">
             <div className="min-w-0">
               <div className="flex items-baseline gap-2">
                 <span className="truncate text-sm font-medium">{repo.name}</span>
