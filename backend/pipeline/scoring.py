@@ -30,6 +30,18 @@ _DEPTH_CATEGORY_WEIGHT = {
 }
 _DEPTH_REPO_CAP = 5
 _DEPTH_SCALE = 2.2  # stated scale factor: weighted-skill-occurrence units -> 0-100
+# A handful of repos sharing one common toolchain (e.g. a few ML notebooks all
+# importing numpy/pandas/matplotlib/pytorch) can rack up 8-10 "skills" at once
+# without reflecting genuine breadth. Full scale requires evidence spread
+# across this many repos; fewer repos scales the score down proportionally
+# (same min(ratio, 1.0) pattern as the followers cap in score_collaboration).
+# Calibrated against real accounts, not just the case that surfaced the bug:
+# a 10-repo/20-skill student account (weighted_total ~52) needs a baseline
+# clearly above its own repo count to actually move off 100, while a 30-repo
+# account with real breadth (e.g. a well-known OSS maintainer, weighted_total
+# ~57) still reaches full scale at max_repos — a baseline of 10 didn't move
+# the first case at all since it exactly matched that account's repo count.
+_DEPTH_MIN_REPOS_FOR_FULL_SCORE = 20
 
 _ACTIVITY_WEIGHTS = {"consistency": 0.4, "evenness": 0.3, "volume": 0.3}
 _ACTIVITY_VOLUME_DIVISOR = 5  # commits per point, before the 100 cap
@@ -45,7 +57,7 @@ _IMPACT_FORK_MULTIPLIER = 2
 _IMPACT_LOG_SCALE = 20  # stated scale factor: 20 * ln(1 + stars + 2*forks), capped at 100
 
 
-def score_technical_depth(skills: list[dict[str, Any]]) -> dict[str, Any]:
+def score_technical_depth(skills: list[dict[str, Any]], total_repos: int) -> dict[str, Any]:
     contributions = []
     weighted_total = 0.0
     for s in skills:
@@ -63,14 +75,19 @@ def score_technical_depth(skills: list[dict[str, Any]]) -> dict[str, Any]:
             }
         )
 
-    uncapped = weighted_total * _DEPTH_SCALE
+    repo_count_factor = min(total_repos / _DEPTH_MIN_REPOS_FOR_FULL_SCORE, 1.0)
+    uncapped = weighted_total * _DEPTH_SCALE * repo_count_factor
     score = min(100.0, uncapped)
     capped = uncapped > 100.0
     contributions.sort(key=lambda c: -c["contribution"])
     result = {
         "score": round(score, 1),
-        "formula": f"min(100, sum(min(repoCount,{_DEPTH_REPO_CAP}) * categoryWeight) * {_DEPTH_SCALE})",
+        "formula": (
+            f"min(100, sum(min(repoCount,{_DEPTH_REPO_CAP}) * categoryWeight) * {_DEPTH_SCALE} "
+            f"* min(totalRepos/{_DEPTH_MIN_REPOS_FOR_FULL_SCORE}, 1))"
+        ),
         "topContributingSkills": contributions[:10],
+        "repoCountFactor": round(repo_count_factor, 3),
         "capped": capped,
     }
     if capped:
@@ -239,7 +256,7 @@ def compute_dimension_scores(
 ) -> dict[str, Any]:
     """Rules.md §2: unaggregated — callers must show these 5 separately, never merge into one score."""
     return {
-        "technicalDepth": score_technical_depth(skills),
+        "technicalDepth": score_technical_depth(skills, total_repos=len(repos)),
         "engineeringActivity": score_engineering_activity(activity_result),
         "codeQuality": score_code_quality(quality_result),
         "collaboration": score_collaboration(repos, profile),

@@ -10,22 +10,39 @@ def test_score_technical_depth_weights_by_category_and_repo_count():
         {"skill": "Python", "category": "language", "repoCount": 10},
         {"skill": "PyTorch", "category": "ml", "repoCount": 3},
     ]
-    result = scoring.score_technical_depth(skills)
-    # Python: min(10,5)*1.0=5.0, PyTorch: min(3,5)*1.5=4.5 -> weighted_total=9.5 -> score=9.5*2.2
+    # Python's repoCount of 10 implies at least 10 total repos; giving this
+    # developer 20 total repos (repoCountFactor=1.0) isolates the per-skill
+    # weighting math this test is actually about from the repo-count scale-down.
+    result = scoring.score_technical_depth(skills, total_repos=20)
+    # Python: min(10,5)*1.0=5.0, PyTorch: min(3,5)*1.5=4.5 -> weighted_total=9.5 -> score=9.5*2.2*1.0
     assert result["score"] == pytest.approx(20.9, abs=0.01)
     assert result["topContributingSkills"][0]["skill"] == "Python"
+    assert result["repoCountFactor"] == pytest.approx(1.0)
 
 
 def test_score_technical_depth_empty_skills_returns_zero():
-    result = scoring.score_technical_depth([])
+    result = scoring.score_technical_depth([], total_repos=0)
     assert result["score"] == 0.0
     assert result["topContributingSkills"] == []
 
 
 def test_score_technical_depth_caps_at_100():
     skills = [{"skill": f"Skill{i}", "category": "ml", "repoCount": 10} for i in range(20)]
-    result = scoring.score_technical_depth(skills)
+    result = scoring.score_technical_depth(skills, total_repos=10)
     assert result["score"] == 100.0
+
+
+def test_score_technical_depth_scales_down_for_developers_with_few_repos():
+    # Same per-skill signal as the caps_at_100 case (weighted_total alone would
+    # blow past the cap), but only 5 total repos -- not enough evidence yet to
+    # justify a maxed-out score. Regression test for the real saturation bug
+    # (a 5-repo account with a common ML toolchain scored 100 before this fix).
+    skills = [{"skill": f"Skill{i}", "category": "ml", "repoCount": 5} for i in range(8)]
+    result = scoring.score_technical_depth(skills, total_repos=5)
+    # weighted_total = 8*5*1.5=60 -> *2.2=132 -> repoCountFactor=min(5/20,1)=0.25 -> 33.0
+    assert result["score"] == pytest.approx(33.0)
+    assert result["repoCountFactor"] == pytest.approx(0.25)
+    assert result["capped"] is False
 
 
 def test_score_engineering_activity_computes_weighted_average():
